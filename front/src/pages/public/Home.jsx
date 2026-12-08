@@ -19,17 +19,19 @@ const shuffleArray = (array) => {
 const Home = () => {
   const [listHotels, setListHotels] = useState([]);
   const [topHotels, setTopHotels] = useState([]);
-  const [categories, setCategories] = useState([]);// trayendo las categorias para el filtro
+  const [categories, setCategories] = useState([]); // trayendo las categorias para el filtro
   const [loadingHome, setLoadingHome] = useState(false);
+
   const [selectedFilter, setSelectedFilter] = useState("name");
   const [filterId, setfilterId] = useState("");
   const [filterName, setfilterName] = useState("");
   const [filterRoute, setfilterRoute] = useState("");
   const [filterTag, setFilterTag] = useState([]);
-  const [filterCategory, setFilterCategory] = useState("")
+
   const [currentPage, setCurrentPage] = useState(1);
+  const [filterCategories, setFilterCategories] = useState([]);
   //--------LLamada al contexto global para modificar y usarlo al llamar al admin si corresponde
-  const {user} = useContext(AuthContext);
+  const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   //--------------------------------------------------------------------------------------------
 
@@ -40,12 +42,12 @@ const Home = () => {
         const data = await getAllCategories();
         setCategories(data);
       } catch (error) {
-        console.error("Error al cargar las categorias--> ",error)
+        console.error("Error al cargar las categorias--> ", error);
       }
     };
     loadCategories();
-  }, [])
-  
+  }, []);
+
   const fetchHotels = async () => {
     setLoadingHome(true);
     try {
@@ -76,17 +78,17 @@ const Home = () => {
           return filterTag.every((tag) => hotelTags.includes(tag));
         });
         setListHotels(filtered);
-      }else if(selectedFilter === "category" && filterCategory !== ""){
-        const filtered = allData.filter((h) =>{
-          return h.category && String(h.category.id) === String(filterCategory)
-        });
+      } else if (selectedFilter === "category" && filterCategories.length > 0) {
+        const selectedIds = filterCategories.map(String);
+        const filtered = allData.filter((h) =>
+          selectedIds.includes(String(h.category?.id)),
+        );
         setListHotels(filtered);
       } else {
         // Si no hay filtro, mostramos todos
-        const sortList = shuffleArray(allData);
-        setListHotels(sortList);
+        setListHotels(shuffleArray(allData));
       }
-     
+      setCurrentPage(1);
     } catch (error) {
     } finally {
       setLoadingHome(false);
@@ -98,6 +100,30 @@ const Home = () => {
     e.preventDefault(); // Detiene la recarga de la pantalla
     await fetchHotels(); // Ejecuta el filtrado
   };
+  //--------------------SELECION DE CATEGORIAS--------------
+  const toggleCategory = (categoryId) => {
+    const id = String(categoryId);
+    setFilterCategories((prev) =>
+      prev.includes(id)
+        ? prev.filter((selectedId) => selectedId !== id)
+        : [...prev, id],
+    );
+    setCurrentPage(1);
+  };
+  //-----------------LIMPIAR LAS CATEGORIAS Y MOSTRAR TODOS LOS HOTELES
+  const clearCategoryFilter = async () => {
+    setFilterCategories([]);
+    setCurrentPage(1);
+    try {
+      setLoadingHome(true);
+      const allData = await getAll();
+      setListHotels(shuffleArray(allData));
+    } catch (error) {
+      console.error("Error al cargar los hoteles::> ", error);
+    } finally {
+      setLoadingHome(false);
+    }
+  };
 
   //Creacion de las constantes para paginacion
   const itemsPerPage = 5; //puede variar a gusto
@@ -107,6 +133,7 @@ const Home = () => {
   let paginatedHotels = useMemo(() => {
     return listHotels.slice(firstIndex, finalIndex);
   }, [listHotels, firstIndex, finalIndex]);
+  //---------------------------------------------------
 
   //Creacion de lo necesario para el filtro por caracteristica o "tags"
   const toggleTag = (tagKey) => {
@@ -124,118 +151,179 @@ const Home = () => {
 
   return (
     <div className="home">
-      {(user && user.rol ==='ADMIN') && (
+      {user && user.rol === "ADMIN" && (
         <div className="admin-panel">
-          <Link className="btn-admin" onClick={() => navigate('/admin')}  >Panel adminstrativo</Link>
+          <Link
+            className="btn-admin"
+            to="/admin"
+            onClick={() => navigate("/admin")}
+          >
+            Panel administrativo
+          </Link>
         </div>
       )}
-      <div className="search-home">
-        <form>
-          <label>Buscar por:</label>
+      <section className="search-home">
+        <form onSubmit={handleSearch}>
+          <label htmlFor="search-type">Buscar por:</label>
           <div className="areas-search">
-            <select onChange={(e) => setSelectedFilter(e.target.value)}>
+            <select
+              id="search-type"
+              value={selectedFilter}
+              onChange={(event) => {
+                setSelectedFilter(event.target.value);
+                setCurrentPage(1);
+              }}
+            >
               <option value="name">Nombre</option>
               <option value="id">ID</option>
               <option value="route">Ruta</option>
               <option value="tags">Servicios</option>
-              <option value="category">Categoria</option>{/*Filtro de categorias */}
+              
             </select>
+
             {selectedFilter === "id" && (
               <input
                 type="text"
                 placeholder="ID"
                 value={filterId}
-                onChange={(e) => setfilterId(e.target.value)}
+                onChange={(event) => setfilterId(event.target.value)}
               />
             )}
 
             {selectedFilter === "name" && (
               <input
                 type="text"
-                placeholder="NOMBRE"
+                placeholder="Nombre"
                 value={filterName}
-                onChange={(e) => setfilterName(e.target.value)}
+                onChange={(event) => setfilterName(event.target.value)}
               />
             )}
 
             {selectedFilter === "route" && (
               <input
                 type="text"
-                placeholder="RUTA"
+                placeholder="Ruta"
                 value={filterRoute}
-                onChange={(e) => setfilterRoute(e.target.value)}
+                onChange={(event) => setfilterRoute(event.target.value)}
               />
             )}
-           
           </div>
-           {selectedFilter === "tags" && (
-              <div className="tags-filter-container">
-                <p className="tags-tittle">Seleciona los servicios</p>
-                <div className="tags-grid">
-                  {getAllIcons().map((item) => {
-                    const Iconcomponent = getIconByKey(item.iconKey);
-                    const isSelected = filterTag.includes(item.iconKey);
+          {selectedFilter === "tags" && (
+            <div className="tags-filter-container">
+              <p className="tags-title">Selecciona los servicios</p>
 
-                    return (
-                      <label className={`tag-item ${isSelected ? "active" : "" }`} key={item.iconKey}>
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={()=> toggleTag(item.iconKey)}
-                        />
-                        <span className="tag-content" >
-                          {Iconcomponent && <Iconcomponent/>}
-                          {item.iconKey}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {/*MANEJO DE EL FILTRADO PARA LOS HOTELES SEGUN CATEGORIA */}
-            {selectedFilter === "category" && (
-              <div className="category-filter">
-                <select value={filterCategory} 
-                onChange={(e)=>setFilterCategory(e.target.value)}
-                className="select-category-filter" >
-                  <option value="">Seleccione una categoria</option>
-                  {categories.map((cat) =>(
-                    <option key={cat.id} value={cat.id} >
-                      {cat.tittle}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+              <div className="tags-grid">
+                {getAllIcons().map((item) => {
+                  const IconComponent = getIconByKey(item.iconKey);
+                  const isSelected = filterTag.includes(item.iconKey);
 
-          <button onClick={handleSearch}>Buscar</button>
+                  return (
+                    <label
+                      className={`tag-item ${isSelected ? "active" : ""}`}
+                      key={item.iconKey}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleTag(item.iconKey)}
+                      />
+                      <span className="tag-content">
+                        {IconComponent && <IconComponent />}
+                        {item.iconKey}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          
+          <button type="submit">Buscar</button>
         </form>
-      </div>
+      </section>
+      <section className="tags-grid category-container">
+        <h2>Categorías</h2>
 
-      <div className="products-home">
+        {categories.length === 0 ? (
+          <p>No hay categorías disponibles.</p>
+        ) : (
+          <div className="categories-home-grid">
+            {categories.map((category) => {
+              const id = String(category.id);
+              const isSelected = filterCategories.includes(id);
+
+              return (
+                <label
+                  className={`tag-item ${isSelected ? "active" : ""}`}
+                  key={category.id}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => {
+                      setSelectedFilter("category");
+                      toggleCategory(category.id);
+                    }}
+                  />
+
+                  <span className="tag-content">{category.tittle}</span>
+                </label>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="category-actions">
+          <button
+            className="btn-admin"
+            type="button"
+            onClick={fetchHotels}
+            disabled={filterCategories.length === 0}
+          >
+            Aplicar categorías
+          </button>
+
+          <button
+            className="btn-admin"
+            type="button"
+            onClick={clearCategoryFilter}
+            disabled={filterCategories.length === 0}
+          >
+            Limpiar categorías
+          </button>
+        </div>
+      </section>
+      <section className="products-home">
         <h2>Hoteles disponibles</h2>
 
+        <p>
+          Mostrando {listHotels.length} Hoteles disponibles
+        </p>
+
         {loadingHome ? (
-          <p>Cargando hoteles ....</p>
+          <p>Cargando hoteles...</p>
+        ) : listHotels.length === 0 ? (
+          <p>No se encontraron hoteles con los filtros seleccionados.</p>
         ) : (
           <Hotels dataList={paginatedHotels} />
         )}
+
         <Pagination
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           itemsPerPage={itemsPerPage}
           totalItems={listHotels.length}
         />
-      </div>
-      <div className="top-products-home">
+      </section>
+      <section className="top-products-home">
         <h2>El top de nuestros hoteles</h2>
+
         {loadingHome ? (
-          <p>Cargando hoteles ....</p>
+          <p>Cargando hoteles...</p>
         ) : (
           <Hotels dataList={topHotels} />
         )}
-      </div>
+      </section>
     </div>
   );
 };

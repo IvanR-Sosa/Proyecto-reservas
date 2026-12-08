@@ -3,6 +3,7 @@ package com.example.back.hotel.controller;
 
 import com.example.back.hotel.entities.Category;
 import com.example.back.hotel.service.ICategoryService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -44,27 +45,15 @@ public class CategoryController {
         }
     }
     @PostMapping("/save")
-    public ResponseEntity<?> addCategory(@RequestBody Category category) {
-        try{
-            categoryService.saveCategory(category);
-            return ResponseEntity.ok("Categoria guardada exitosamente");
-        }catch (IllegalArgumentException e){
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }catch (Exception e){
-            return ResponseEntity.internalServerError().build();
-        }
+    public ResponseEntity<?> addCategory(@Valid @RequestBody CategoryRequest request) {
+        Category saved = categoryService.saveCategory(request);
+        return ResponseEntity.status(201).body(saved);
     }
     @PutMapping("/update/{id}")
-    public ResponseEntity<?> updateCategory(@PathVariable Long id,@RequestBody Category category) {
-        try{
-            category.setId(id);
-            categoryService.saveCategory(category);
-            return ResponseEntity.ok("Categoria actualizada exitosamente");
-        }catch (IllegalArgumentException e){
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }catch (Exception e){
-            return ResponseEntity.internalServerError().build();
-        }
+    public ResponseEntity<Category> updateCategory(
+            @PathVariable Long id,
+            @Valid @RequestBody CategoryRequest request) {
+        return ResponseEntity.ok(categoryService.updateCategory(id, request));
     }
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<?> deleteCategoryById(@PathVariable Long id) {

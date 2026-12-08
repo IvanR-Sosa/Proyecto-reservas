@@ -7,8 +7,8 @@ import com.example.back.user.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -62,22 +62,36 @@ public class UserService {
 
     @Transactional
     public void delete(Long id) {
+        User userDelete = userRepository.findById(id)
+                .orElseThrow(()-> new RuntimeException("Usuario no encontrado"));
+        if(userRepository.countByRole(Role.ADMIN)<=1 && userDelete.getRole().equals(Role.ADMIN)){
+            throw new RuntimeException("No se puede elminar al unico administrador");
+        }
         userRepository.deleteById(id);
+
     }
 
     @Transactional
-    public UserResponse updateRole(Long id, String newRole){
+    public UserResponse updateRole(Long id, String newRole, Long requesterId){
         User user = userRepository.findById(id)
                 .orElseThrow(()-> new RuntimeException("Usuario no encontrado"));
-        user.setRole(Role.valueOf(newRole.toUpperCase()));
-        User userUpdated = userRepository.save(user);
-        return UserResponse.builder()
-                .id(user.getId())
-                .name(userUpdated.getName())
-                .lastName(userUpdated.getLastName())
-                .email(userUpdated.getEmail())
-                .role(String.valueOf(userUpdated.getRole()))
-                .build();
+        Role role;
+        try {
+            role = Role.valueOf(newRole.trim().toUpperCase());
+        }catch (IllegalArgumentException | NullPointerException e){
+            throw new RuntimeException("Rol Invalido " + newRole);
+        }
+        Boolean removingAdmin =
+                user.getRole() == Role.ADMIN && role != Role.ADMIN;
+        if(removingAdmin && id.equals(requesterId)){
+            throw new IllegalArgumentException("No puedes quitar tu propio rol de Administrador");
+        }
+        if(removingAdmin && userRepository.countByRole(Role.ADMIN)<=1){
+            throw new IllegalArgumentException("No puedes quitar el ultimo rol de Administrador ");
+        }
+        user.setRole(role);
+        User updatedUser = userRepository.save(user);
+        return  new UserResponse(updatedUser);
     }
 
     @Transactional

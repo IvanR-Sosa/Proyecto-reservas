@@ -37,6 +37,24 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET,"/api/hotels/**").permitAll()
                         .requestMatchers(HttpMethod.GET,"/api/categories/**").permitAll()
                         .requestMatchers(HttpMethod.GET,"/uploads/**").permitAll()
+
+                        .requestMatchers(HttpMethod.POST,"/hotels/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT,"/hotels/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH,"/hotels/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE,"/hotels/**").hasRole("ADMIN")
+
+
+                        .requestMatchers(HttpMethod.POST,"/categories/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT,"/categories/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH,"/categories/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE,"/categories/**").hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.POST,"/features/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT,"/features/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH,"/features/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE,"/features/**").hasRole("ADMIN")
+
+
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session

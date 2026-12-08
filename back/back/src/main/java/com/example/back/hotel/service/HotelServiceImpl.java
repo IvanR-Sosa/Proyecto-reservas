@@ -4,9 +4,9 @@ import com.example.back.hotel.controller.HotelDTO;
 import com.example.back.hotel.entities.Category;
 import com.example.back.hotel.entities.Features;
 import com.example.back.hotel.entities.Hotel;
-import com.example.back.hotel.persistence.IFeaturesDAO;
-import com.example.back.hotel.persistence.IHotelDAO;
 import com.example.back.hotel.repository.CategoryRepository;
+import com.example.back.hotel.repository.FeatureRepository;
+import com.example.back.hotel.repository.HotelRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -19,36 +19,42 @@ import java.util.stream.Collectors;
 
 @Service
 public class HotelServiceImpl implements IHotelService {
-    @Autowired
-    private IHotelDAO hotelDAO;
-    @Autowired
-    private IFeaturesDAO featuresDAO;
+
+
+   final private FeatureRepository featureRepository;
     //Inyeccion de categoria
-    @Autowired
-    private CategoryRepository categoryRepository;
+    private final CategoryRepository categoryRepository;
+    private final HotelRepository hotelRepository;
+
+    public HotelServiceImpl(FeatureRepository featureRepository, CategoryRepository categoryRepository, HotelRepository hotelRepository) {
+        this.featureRepository = featureRepository;
+        this.categoryRepository = categoryRepository;
+        this.hotelRepository = hotelRepository;
+    }
 
     @Override
     public List<Hotel> findAll() {
-        return hotelDAO.findAll();
+        return (List<Hotel>) hotelRepository.findAll();
     }
 
     @Override
     public List<HotelDTO> findAllDTO() {
-        return hotelDAO.findAll().stream()
-                .map(h ->{
-                   return mapToDto(h);
-                })
-                .toList();
+        List<Hotel> hotels = new ArrayList<>();
+        hotelRepository.findAll().forEach(hotels::add);
+        return hotels
+                .stream()
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
     }
 
     @Override
     public Optional<Hotel> findbyId(Long id) {
-        return hotelDAO.findById(id);
+        return hotelRepository.findById(id);
     }
 
     @Override
     public HotelDTO finByIdDTO(Long id) {
-        Hotel hotel = hotelDAO.findById(id)
+        Hotel hotel = hotelRepository.findById(id)
                 .orElseThrow(()->new RuntimeException("Hotel No encontrado"));
         return mapToDto(hotel);
     }
@@ -56,13 +62,23 @@ public class HotelServiceImpl implements IHotelService {
     @Override
     @Transactional
     public void save(HotelDTO hotelDTO) {
+        String name = hotelDTO.getName()==null ?"":hotelDTO.getName().trim();
+        Boolean duplicate;
+        if(hotelDTO.getName()==null){
+            duplicate=hotelRepository.existsByNameIgnoreCase(name);
+        }else{
+            duplicate = hotelRepository.existsByNameIgnoreCaseAndIdNot(name,hotelDTO.getId());
+        }
+        if(duplicate){
+            throw new IllegalArgumentException(" Hotel Ya existe" + name );
+        }
         /*
         Esta parte sera la base para editar el objeto ya que tuve algunos inconvenientes de duplicdo
         de la ruta de las imagenes al hacer el update
          */
         if (hotelDTO.getId() != null){
             //Buscamos el registro en la bd
-            Hotel hotelExist = hotelDAO.findById(hotelDTO.getId())
+            Hotel hotelExist = hotelRepository.findById(hotelDTO.getId())
                     .orElseThrow(()->new RuntimeException("Hotel No encontrado"));
 
             //Hacemos el mapeo del HotelDTO a entidad
@@ -98,20 +114,20 @@ public class HotelServiceImpl implements IHotelService {
             hotel.setFeatures(processFeatures(hotelDTO.getFeatures()));
             //Asignamos la categoria en caso de actualizacion
             hotel.setCategory(findCategoryEntity(hotelDTO.getCategoryId()));
-            hotelDAO.save(hotel);
+            hotelRepository.save(hotel);
         }else{
         Hotel hotel = mapToHotel(hotelDTO);
         //llamamos al metodo que me permite settear las features
         hotel.setFeatures(processFeatures(hotelDTO.getFeatures()));
         //Asignamos categoria para el caso de la creacion
             hotel.setCategory(findCategoryEntity(hotelDTO.getCategoryId()));
-        hotelDAO.save(hotel);
+        hotelRepository.save(hotel);
         }
     }
 
     @Override
     public void deleteById(Long id) {
-        hotelDAO.deleteById(id);
+        hotelRepository.deleteById(id);
     }
 
     @Override
@@ -186,7 +202,7 @@ public class HotelServiceImpl implements IHotelService {
         if (featuresList != null){
             for (String name : featuresList){
                 String cleanName = name.trim();
-                Features featureDB = featuresDAO.findByName(cleanName);
+                Features featureDB = featureRepository.findByIconKey(cleanName);
 
                 if (featureDB != null){//caso que si exista
                     featuresReturn.add(featureDB);
@@ -195,7 +211,7 @@ public class HotelServiceImpl implements IHotelService {
                     Features newfeature = new Features();
                     newfeature.setIconKey(cleanName);
                     //Ahora creamos la feature guardada
-                    Features saveFeature = featuresDAO.save(newfeature);
+                    Features saveFeature = featureRepository.save(newfeature);
                     featuresReturn.add(saveFeature);
                 }
             }

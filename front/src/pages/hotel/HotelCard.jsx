@@ -61,12 +61,10 @@ const HotelCard = () => {
         <p>Porcentaje de aprobacion : 👍 {hotel.goodAverage}</p>
         <p>Ruta de ubicacion: {hotel.route}</p>
       </div>
-      <div className="btn" onClick={handleGallery}>
-        <button>ir a galeria</button>
-      </div>
+      
 
       {/* esto va a salir solo si pulsa  el boton de arriba */}
-      {showGallery && (
+     
         <div className="galery-card">
           <div className="main">
             <img src={hotel.mainImg} alt="" />
@@ -77,21 +75,15 @@ const HotelCard = () => {
             ))}
           </div>
         </div>
-      )}
-      {showGallery && (
-        <div className="btn" onClick={changeAllGallery}>
-          <button>Ver todas las fotos</button>
-        </div>
-      )}
-      {/*hacer que solo aprexca cuando se habra la galeria del boton de arriba*/}
-      {/* esto va a salir solo si pulsa  el boton de arriba */}
-      {showAllGallery && (
+      
+    
+     
+      
         <div className="galery-complete">
           {hotel.othersImg.map((h, index) => (
             <img key={index} src={h} alt="" />
           ))}
         </div>
-      )}
       {hotel.category &&<div className="description">
         <h2>Tipo de hospedaje</h2>
         <div className="category">

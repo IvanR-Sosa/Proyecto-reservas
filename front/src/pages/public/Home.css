@@ -33,6 +33,7 @@
 }
 .search-home form button,.btn-admin{
     background-color: #FFD700;
+    margin-left: 2px;
     border: solid 1.5px #000;
     font-size: 13px;
     font-weight: bold;
@@ -168,6 +169,22 @@
     cursor: pointer;
     outline: none;
     transition: all 0.3s ease;
+}
+.category-container{
+    display: flex;
+    flex-direction: column;
+    border-radius: 8px;
+    border: #000 2px solid;
+    padding: 10px 15px;
+}
+.categories-home-grid{
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+}
+
+.category-actions{
+    display: block;
 }
 .select-category-filter:focus{
     border-color:#04ACE4;

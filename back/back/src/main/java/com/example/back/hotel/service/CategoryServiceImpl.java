@@ -1,5 +1,6 @@
 package com.example.back.hotel.service;
 
+import com.example.back.hotel.controller.CategoryRequest;
 import com.example.back.hotel.entities.Category;
 import com.example.back.hotel.entities.Hotel;
 import com.example.back.hotel.repository.CategoryRepository;
@@ -37,16 +38,37 @@ public class CategoryServiceImpl implements ICategoryService {
     }
 
     @Override
-    public void saveCategory(Category category) {
-
-
-        Category category1 = getCategoryByTitle(category.getTittle());
-        if(category1 != null && !category1.getId().equals(category.getId())){
-          throw  new IllegalArgumentException("Categoria ya exixte");
+    public Category saveCategory(CategoryRequest request) {
+        if (categoryRepository.existsByTittleIgnoreCase(request.getTittle().trim())) {
+            throw new IllegalArgumentException("Ya existe una categoría con ese título");
         }
-        categoryRepository.save(category);
 
+        Category category = Category.builder()
+                .tittle(request.getTittle().trim())
+                .description(request.getDescription().trim())
+                .imgUrl(request.getImgUrl().trim())
+                .build();
+
+        return categoryRepository.save(category);
     }
+
+    @Override
+    public Category updateCategory(Long id, CategoryRequest request) {
+        Category existing = categoryRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Categoría no encontrada"));
+
+        if (categoryRepository.existsByTittleIgnoreCaseAndIdNot(
+                request.getTittle().trim(), id)) {
+            throw new IllegalArgumentException("Ya existe otra categoría con ese título");
+        }
+
+        existing.setTittle(request.getTittle().trim());
+        existing.setDescription(request.getDescription().trim());
+        existing.setImgUrl(request.getImgUrl().trim());
+
+        return categoryRepository.save(existing);
+    }
+
 
     @Override
     @Transactional

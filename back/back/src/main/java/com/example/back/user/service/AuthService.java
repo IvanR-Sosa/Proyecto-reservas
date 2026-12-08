@@ -1,6 +1,7 @@
 package com.example.back.user.service;
 
 import com.example.back.config.security.JwtService;
+import com.example.back.exception.EmailAlreadyExistsException;
 import com.example.back.user.dto.AuthResponse;
 import com.example.back.user.dto.LoginRequest;
 import com.example.back.user.dto.RegisterRequest;
@@ -30,7 +31,7 @@ public class AuthService {
     public AuthResponse register(RegisterRequest request) {
         //1.Validar que no se vaya a repetir el email
         if(userRepository.findByEmail(request.getEmail()).isPresent()) {
-            throw new RuntimeException("Email Ya existe en el sistema");
+            throw new EmailAlreadyExistsException("El correo ya está registrado");
         }
         //2.Desempaquetamos los datos que trae el DTO
         User user = User.builder()
@@ -42,11 +43,11 @@ public class AuthService {
                 .build();
         //3.Guardar el usuario
         userRepository.save(user);
-        AuthResponse authResponse = new AuthResponse();
         //4. Generar un token para hacer un logueo inmediato
         String token = jwtService.generateToken(user.getEmail());
         //5. Devolvemos la Respuesta con el authResponse
         return AuthResponse.builder()
+                .id(user.getId())
                 .token(token).name(user.getName())
                 .lastName(user.getLastName()).email(user.getEmail()).role(user.getRole().name())
                 .build();

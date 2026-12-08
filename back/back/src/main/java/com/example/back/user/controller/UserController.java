@@ -5,6 +5,7 @@ import com.example.back.user.entity.User;
 import com.example.back.user.service.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,20 +27,24 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponse> getUserId(@PathVariable Long id) {
         return ResponseEntity.ok(userService.findById(id));
     }
 
     @GetMapping("/name/{username}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponse> getUserByUsername(@PathVariable String username) {
         return ResponseEntity.ok(userService.findByUsername(username));
     }
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or principal.id == #id")
     public ResponseEntity<UserResponse> updateUser(@PathVariable Long id, @RequestBody User user) {
         return ResponseEntity.ok(userService.update(id, user));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or principal.id == #id")
     public ResponseEntity<?> deleteUser(@PathVariable Long id) {
         userService.delete(id);
         return ResponseEntity.noContent().build();
@@ -47,12 +52,18 @@ public class UserController {
 
     @PatchMapping("/{id}/role")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<UserResponse> updateRole(@PathVariable Long id, @RequestBody String newRole) {
+    public ResponseEntity<UserResponse> updateRole(@PathVariable Long id, @RequestBody String newRole,  Authentication authentication) {
         String roleCleaned = newRole.replace("\"","").trim();
-        UserResponse updatedUser = userService.updateRole(id, roleCleaned);
+        User authenticatedUser = (User) authentication.getPrincipal();
+        UserResponse updatedUser = userService.updateRole(
+                id,
+                roleCleaned,
+                authenticatedUser.getId()
+        );
         return ResponseEntity.ok(updatedUser);
     }
     @PatchMapping("/{id}/password")
+    @PreAuthorize("hasRole('ADMIN') or principal.id == #id")
     public ResponseEntity<String> updatePassword(@PathVariable Long id, @RequestBody Map<String, String> request) {
         String newPassword = request.get("password");
         if(newPassword == null || newPassword.trim().isEmpty()){

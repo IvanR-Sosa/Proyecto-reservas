@@ -139,7 +139,10 @@ const AdminHome = () => {
         await fetchHotels();
       } catch (error) {
         console.error("Error al eliminar este usuario -->", error);
-        alert("Error al elimina usuario");
+        const message = error.response?.data?.message ||
+                        error.response?.data?.error;
+        alert(message);
+        
       }
     }
   };
@@ -151,7 +154,9 @@ const AdminHome = () => {
         await fetchHotels();
       } catch (error) {
         console.error("Error al cambiar de ROl ::> ", error);
-        alert("No se pudo cambiar de rol correctamente");
+        const message = error.response?.data?.message ||
+                        error.response?.data?.error;
+        alert(message);
       }
     }
   };

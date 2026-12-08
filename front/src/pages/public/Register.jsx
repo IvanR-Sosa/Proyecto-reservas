@@ -101,8 +101,10 @@ const Register = () => {
             value={newUser.password}
             autoComplete="off"
             onChange={handleChange}
+            minLength={8}
             required
           />
+          <small>Minimo 8 caracteres</small>
         </label>
         <button type="submit">Registrarse</button>
       </form>

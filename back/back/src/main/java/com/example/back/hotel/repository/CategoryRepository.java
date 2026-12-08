@@ -6,5 +6,8 @@ import org.springframework.data.repository.CrudRepository;
 public interface CategoryRepository extends CrudRepository<Category,Long> {
 
     public Category findBytittle(String tittle);
+    Boolean existsByTittleIgnoreCase(String tittle);
+
+    Boolean existsByTittleIgnoreCaseAndIdNot(String tittle, Long id);
 
 }

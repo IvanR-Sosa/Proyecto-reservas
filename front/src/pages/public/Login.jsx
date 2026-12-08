@@ -31,6 +31,8 @@ const Login = () => {
           Correo:
           <input
             type="email"
+            name="email"
+            value={email}
             placeholder="tu@email.com"
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -40,7 +42,9 @@ const Login = () => {
           Contraseña:
           <input
             type="password"
-            autoComplete="off"
+            name="password"
+            value={password}
+            autoComplete="current-password"
             onChange={(e) => setPassword(e.target.value)}
             required
           />

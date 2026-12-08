@@ -113,8 +113,9 @@ export const getAllCategories = async () => {
 
 export const createCategory = async (category) => {
   try {
-    await api.post(`${PATH_CATEGORY}/save`, category);
+    const reponse =await api.post(`${PATH_CATEGORY}/save`, category);
     console.log("Categoría guardada con éxito");
+    return reponse.data
   } catch (error) {
     console.error('Error al cargar categoria:', error);
     alert('No se pudo cargar la categoria');

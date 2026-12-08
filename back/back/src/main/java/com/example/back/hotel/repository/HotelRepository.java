@@ -10,4 +10,6 @@ import java.util.List;
 public interface HotelRepository extends CrudRepository<Hotel,Long> {
     public List<Hotel> findByCategory(Category category);
     public List<Hotel> findByName(String name);
+    Boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+    Boolean existsByNameIgnoreCase(String name);
 }

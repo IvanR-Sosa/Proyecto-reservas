@@ -1,8 +1,7 @@
 package com.example.back.hotel.service;
 
 import com.example.back.hotel.entities.Features;
-import com.example.back.hotel.persistence.IFeaturesDAO;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.example.back.hotel.repository.FeatureRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -10,40 +9,43 @@ import java.util.Optional;
 
 @Service
 public class FeaturesServiceImpl implements IFeaturesService {
-    @Autowired
-    private IFeaturesDAO iFeaturesDAO;
+     final private FeatureRepository featureRepository;
+
+    public FeaturesServiceImpl(FeatureRepository featureRepository) {
+        this.featureRepository = featureRepository;
+    }
 
 
     @Override
     public List<Features> getAllFeatures() {
-        return iFeaturesDAO.findAll();
+        return (List<Features>) featureRepository.findAll();
     }
 
     @Override
     public Features findByName(String name) {
-        return iFeaturesDAO.findByName(name);
+        return featureRepository.findByIconKey(name);
     }
 
     @Override
     public Optional<Features> findById(Long id) {
-        return iFeaturesDAO.findById(id);
+        return featureRepository.findById(id);
     }
 
     @Override
     public void saveFeatures(String name) {
         if(name!=null && !name.trim().isEmpty()){
             String cleanName = name.trim();
-            Features features = iFeaturesDAO.findByName(cleanName);
+            Features features = featureRepository.findByIconKey(cleanName);
             if(features==null){
                 Features newfeatures = new Features();
                 newfeatures.setIconKey(cleanName);
-                iFeaturesDAO.save(newfeatures);
+                featureRepository.save(newfeatures);
             }
         }
     }
 
     @Override
     public void deleteFeatures(Long id) {
-        iFeaturesDAO.deleteById(id);
+        featureRepository.deleteById(id);
     }
 }

@@ -8,59 +8,80 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const savedUser = sessionStorage.getItem("session_user");
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
-    }
-    setLoading(false);
-  }, []);
-  //Funcion para manejar el Login desde el back conectado a spring boot
-  const loginUser = async (email,password) => {
     try {
-      const data = await loginUserApi(email,password);
-       
+      const savedUser = sessionStorage.getItem("session_user");
+
+      if (savedUser) {
+        setUser(JSON.parse(savedUser));
+      }
+    } catch (error) {
+      console.error("No se pudo restaurar la sesión:", error);
+      sessionStorage.removeItem("session_user");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  //Funcion para manejar el Login desde el back conectado a spring boot
+  const loginUser = async (email, password) => {
+    try {
+      const data = await loginUserApi(email, password);
+
       //Aqui viene lo importante que es extraer el token
-      const {token,name,lastName,id,role} = data;
-      if(token){
+      const { token, name, lastName, id, role } = data;
+      if (token) {
         const loggedUser = {
           email,
           token,
           name,
           lastName,
           id,
-          rol:role
+          rol: role,
         };
         setUser(loggedUser);
-        sessionStorage.setItem("session_user",JSON.stringify(loggedUser));
-        return {success:true};
+        sessionStorage.setItem("session_user", JSON.stringify(loggedUser));
+        return { success: true };
       }
-      return {success:false,message:"Credenciales incorrectas"}
-
+      return { success: false, message: "Credenciales incorrectas" };
     } catch (error) {
-      console.error("Error en Login ::> ",error);
-      const msg = error.response?.data?.message || "Error de sistema al conectar con el servidor";
-      return {success:false,message:msg};
+      console.error("Error en Login ::> ", error);
+      const msg =
+        error.response?.data?.message ||
+        "Error de sistema al conectar con el servidor";
+      return { success: false, message: msg };
     }
-  }
-  //Funcion para manejar el regitro conectado con el back 
+  };
+  //Funcion para manejar el regitro conectado con el back
   const registerUser = async (userData) => {
     try {
       const data = await registeUserApi(userData);
-      const {token} = data;
-      if( token){
-       const loggedUser = {email:userData.email,token,name:userData.name,lastName:userData.lastName,id:userData.id};
-       sessionStorage.setItem("session_user",JSON.stringify(loggedUser));
-       return {success:true}; 
+      if (!data.token) {
+        return {
+          success: false,
+          message: "El servidor no devolvio un token",
+        };
       }
-      return {success:false,message:"No se pudo completar el registro"}
+      const loggedUser = {
+        ...(data.id != null && { id: data.id }),
+        email: data.email,
+        token: data.token,
+        name: data.name,
+        lastName: data.lastName,
+        rol: data.role,
+      };
+      setUser(loggedUser);
+      sessionStorage.setItem("session_user", JSON.stringify(loggedUser));
+      return { success: true };
     } catch (error) {
-      console.error("Error de Regitro ::> ",error);
-      const msg = error.response?.data?.message || "El correo elegido ya esta en uso";
-      return {success:false, message:msg};
-      
+      console.error("Error de Regitro ::> ", error);
+      const message =
+        error.response?.data?.message ||
+        error.response?.data?.email ||
+        error.response?.data?.password ||
+        "No se pudo completar el registro.";
+      return { success: false, message };
     }
-    
-  }
+  };
   //Funcion para el logout
   const logout = () => {
     setUser(null);
@@ -68,7 +89,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, loginUser, registerUser, logout,setUser }}>
+    <AuthContext.Provider
+      value={{ user, loading, loginUser, registerUser, logout, setUser }}
+    >
       {children}
     </AuthContext.Provider>
   );
